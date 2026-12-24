@@ -349,20 +349,41 @@
 <script>
   const walker = document.getElementById('steve-walker');
   const bubble = walker.querySelector('.bubble');
+  const links = document.querySelectorAll('.link');
+  let current = null; // кнопка, на которой Стив стоит сейчас
 
-  document.querySelectorAll('.link').forEach(link => {
-    link.addEventListener('mouseenter', () => {
+  function showOn(link) {
+    if (link !== current) {              // перескакиваем только на ДРУГУЮ кнопку
+      current = link;
       bubble.textContent = link.dataset.phrase || 'Иди ко мне!';
-      link.appendChild(walker);          // переносим Стива внутрь наведённой кнопки
-      requestAnimationFrame(() => walker.classList.add('active'));
-    });
-    link.addEventListener('mouseleave', () => {
-      walker.classList.remove('active');
-      setTimeout(() => {
-        if (!walker.classList.contains('active') && walker.parentNode) walker.remove();
-      }, 300);
-    });
+      link.appendChild(walker);          // переносим Стива внутрь новой кнопки
+    }
+    requestAnimationFrame(() => walker.classList.add('active'));
+  }
+
+  function hideSteve() {
+    walker.classList.remove('active');
+    current = null;
+    setTimeout(() => {
+      if (!walker.classList.contains('active') && walker.parentNode) walker.remove();
+    }, 300);
+  }
+
+  links.forEach(link => {
+    // мышь на компьютере
+    link.addEventListener('mouseenter', () => showOn(link));
+    link.addEventListener('mouseleave', () => { if (current === link) hideSteve(); });
+    // касание и тап на телефоне
+    link.addEventListener('touchstart', (e) => {
+      e.stopPropagation();               // чтобы общий обработчик ниже не спрятал Стива сразу
+      showOn(link);
+    }, { passive: true });
+    link.addEventListener('click', () => showOn(link));
   });
-</script>
+
+  // тап по пустому месту страницы — Стив уходит
+  document.addEventListener('touchstart', (e) => {
+    if (current && !e.target.closest('.link')) hideSteve();
+  }, { passive: true });
 </body>
 </html>
